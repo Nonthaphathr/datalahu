@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="th">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบคลังคำลหุ - โรงเรียนกระดุมทองวิทยา</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Prompt', sans-serif;
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(44, 95, 45, 0.15);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-backdrop {
+            backdrop-filter: blur(4px);
+        }
+
+        .thai-letter-btn {
+            transition: all 0.2s ease;
+        }
+
+        .thai-letter-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .thai-letter-btn.active {
+            transform: scale(1.15);
+        }
+
+        .loading-skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="min-h-full"><!-- Header -->
+  <header class="shadow-md" style="background: linear-gradient(135deg, #2c5f2d 0%, #97bc62 100%);">
+   <div class="container mx-auto px-4 py-6">
+    <div class="flex items-center justify-between flex-wrap gap-4">
+     <div class="flex items-center gap-4"><img id="logo" src="https://img2.pic.in.th/pic/-2550a9c41e64e2eb.png" alt="โลโก้" class="h-16 w-16 rounded-full border-4 border-white shadow-lg">
+      <div>
+       <h1 id="system-title" class="text-2xl md:text-3xl font-bold text-white">ระบบคลังคำลหุ</h1>
+       <p id="school-name" class="text-white text-sm md:text-base opacity-90">โรงเรียนกระดุมทองวิทยา</p>
+      </div>
+     </div>
+     <div class="text-white text-right">
+      <p class="text-sm opacity-90">พัฒนาโดย</p>
+      <p id="teacher-name" class="font-semibold">ครูนนทพัทธ์ หิรัญเรือง</p>
+     </div>
+    </div>
+   </div>
+  </header><!-- Main Content -->
+  <main class="container mx-auto px-4 py-8"><!-- Stats & Add Button -->
+   <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+    <div class="bg-white rounded-lg shadow-md px-6 py-3">
+     <p class="text-gray-600 text-sm">จำนวนคำทั้งหมด</p>
+     <p id="total-words" class="text-3xl font-bold" style="color: #2c5f2d;">0</p>
+    </div><button id="add-word-btn" class="px-6 py-3 rounded-lg font-semibold text-white shadow-lg hover:shadow-xl transition-all flex items-center gap-2" style="background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%); color: #2c5f2d;"> <i class="fas fa-plus-circle"></i> <span id="add-button-text">เพิ่มคำใหม่</span> </button>
+   </div><!-- Search & Filter -->
+   <div class="bg-white rounded-lg shadow-md p-6 mb-6"><!-- Search Bar -->
+    <div class="mb-4">
+     <div class="relative"><i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i> <input type="text" id="search-input" placeholder="ค้นหาคำ, พยางค์, หรือความหมาย..." class="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors">
+     </div>
+     <p id="search-results" class="text-sm text-gray-500 mt-2 hidden">พบ <span id="result-count">0</span> รายการ</p>
+    </div><!-- Category Filter -->
+    <div class="mb-4"><label class="block text-sm font-semibold text-gray-700 mb-2"> <i class="fas fa-filter mr-2"></i>กรองตามหมวดหมู่ </label> <select id="category-filter" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors"> <option value="">ทั้งหมด</option> </select>
+    </div><!-- Syllable Count Filter -->
+    <div class="mb-4"><label class="block text-sm font-semibold text-gray-700 mb-2"> <i class="fas fa-sort-numeric-up mr-2"></i>กรองตามจำนวนพยางค์ </label> <select id="syllable-filter" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors"> <option value="">ทั้งหมด</option> </select>
+    </div><!-- Thai Letter Filter -->
+    <div><label class="block text-sm font-semibold text-gray-700 mb-2"> <i class="fas fa-language mr-2"></i>กรองตามตัวอักษร </label>
+     <div id="letter-filter" class="flex flex-wrap gap-2 mb-3"></div><button id="clear-filters" class="text-sm text-gray-600 hover:text-red-600 transition-colors"> <i class="fas fa-times-circle mr-1"></i>ล้างตัวกรอง </button>
+    </div>
+   </div><!-- Loading State -->
+   <div id="loading-state" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-6"><!-- Skeleton cards will be inserted here -->
+   </div><!-- Words Grid -->
+   <div id="words-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-6"></div><!-- Empty State -->
+   <div id="empty-state" class="text-center py-16 hidden"><i class="fas fa-book-open text-6xl text-gray-300 mb-4"></i>
+    <p class="text-xl text-gray-500 mb-2">ไม่พบคำศัพท์</p>
+    <p class="text-gray-400">ลองค้นหาด้วยคำอื่นหรือเพิ่มคำใหม่</p>
+   </div><!-- Pagination -->
+   <div id="pagination" class="flex justify-center items-center gap-2 flex-wrap"></div>
+  </main><!-- Add/Edit Modal -->
+  <div id="word-modal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden items-center justify-center z-50 p-4">
+   <div class="bg-white rounded-lg shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+    <div class="p-6 border-b" style="background: linear-gradient(135deg, #2c5f2d 0%, #97bc62 100%);">
+     <h2 id="modal-title" class="text-2xl font-bold text-white">เพิ่มคำใหม่</h2>
+    </div>
+    <form id="word-form" class="p-6">
+     <div class="space-y-4"><!-- คำ -->
+      <div><label class="block text-sm font-semibold text-gray-700 mb-2"> คำ <span class="text-red-500">*</span> </label> <input type="text" id="word-input" required maxlength="50" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors" placeholder="เช่น กติกา">
+       <p class="text-xs text-gray-500 mt-1">สูงสุด 50 ตัวอักษร</p>
+      </div><!-- พยางค์ -->
+      <div><label class="block text-sm font-semibold text-gray-700 mb-2"> พยางค์ (คำอ่าน) <span class="text-red-500">*</span> </label> <input type="text" id="pronunciation-input" required maxlength="100" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors" placeholder="เช่น กะ-ติ-กา">
+       <p class="text-xs text-gray-500 mt-1">สูงสุด 100 ตัวอักษร</p>
+      </div><!-- ความหมาย -->
+      <div><label class="block text-sm font-semibold text-gray-700 mb-2"> ความหมาย <span class="text-red-500">*</span> </label> <textarea id="meaning-input" required maxlength="500" rows="3" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors resize-none" placeholder="เช่น ตกลง, ข้อตกลง"></textarea>
+       <p class="text-xs text-gray-500 mt-1">สูงสุด 500 ตัวอักษร</p>
+      </div><!-- หมวดหมู่ -->
+      <div><label class="block text-sm font-semibold text-gray-700 mb-2"> หมวดหมู่ <span class="text-red-500">*</span> </label> <input type="text" id="category-input" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors" placeholder="เช่น นามธรรม">
+      </div><!-- หมวดหมู่ตัวอักษร -->
+      <div><label class="block text-sm font-semibold text-gray-700 mb-2"> หมวดหมู่ตัวอักษร <span class="text-red-500">*</span> </label> <input type="text" id="letter-input" required maxlength="1" pattern="[ก-ฮ]" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors" placeholder="เช่น ก">
+       <p class="text-xs text-gray-500 mt-1">ตัวอักษรไทย 1 ตัวเท่านั้น (ก-ฮ)</p>
+      </div><!-- จำนวนพยางค์ -->
+      <div><label class="block text-sm font-semibold text-gray-700 mb-2"> จำนวนพยางค์ <span class="text-red-500">*</span> </label> <input type="number" id="syllable-count-input" required min="1" max="20" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors" placeholder="เช่น 3">
+       <p class="text-xs text-gray-500 mt-1">ระบุจำนวนพยางค์ (1-20)</p>
+      </div>
+     </div>
+     <div class="flex gap-3 mt-6"><button type="submit" id="submit-btn" class="flex-1 py-3 rounded-lg font-semibold text-white shadow-lg hover:shadow-xl transition-all" style="background: linear-gradient(135deg, #2c5f2d 0%, #97bc62 100%);"> <i class="fas fa-save mr-2"></i>บันทึก </button> <button type="button" id="cancel-btn" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-3 rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all"> <i class="fas fa-times mr-2"></i>ยกเลิก </button>
+     </div>
+    </form>
+   </div>
+  </div><!-- Password Modal -->
+  <div id="password-modal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden items-center justify-center z-50 p-4">
+   <div class="bg-white rounded-lg shadow-2xl max-w-md w-full p-6">
+    <div class="text-center"><i class="fas fa-lock text-6xl mb-4" style="color: #2c5f2d;"></i>
+     <h3 class="text-xl font-bold text-gray-800 mb-2">กรุณาใส่รหัสผ่าน</h3>
+     <p class="text-gray-600 mb-6">ต้องใช้รหัสผ่านเพื่อจัดการข้อมูลคำศัพท์</p><input type="password" id="password-input" maxlength="6" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition-colors text-center text-2xl tracking-widest mb-4" placeholder="••••••" autocomplete="off">
+     <p id="password-error" class="text-red-500 text-sm mb-4 hidden"><i class="fas fa-exclamation-circle mr-1"></i>รหัสผ่านไม่ถูกต้อง</p>
+     <div class="flex gap-3"><button id="confirm-password-btn" class="flex-1 py-3 rounded-lg font-semibold text-white shadow-lg hover:shadow-xl transition-all" style="background: linear-gradient(135deg, #2c5f2d 0%, #97bc62 100%);"> <i class="fas fa-check mr-2"></i>ยืนยัน </button> <button id="cancel-password-btn" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-3 rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all"> ยกเลิก </button>
+     </div>
+    </div>
+   </div>
+  </div><!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="fixed inset-0 bg-black bg-opacity-50 modal-backdrop hidden items-center justify-center z-50 p-4">
+   <div class="bg-white rounded-lg shadow-2xl max-w-md w-full p-6">
+    <div class="text-center"><i class="fas fa-exclamation-triangle text-6xl text-red-500 mb-4"></i>
+     <h3 class="text-xl font-bold text-gray-800 mb-2">ยืนยันการลบ</h3>
+     <p class="text-gray-600 mb-6">คุณแน่ใจหรือไม่ที่จะลบคำนี้? การกระทำนี้ไม่สามารถย้อนกลับได้</p>
+     <div class="flex gap-3"><button id="confirm-delete-btn" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all"> <i class="fas fa-trash mr-2"></i>ลบ </button> <button id="cancel-delete-btn" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-3 rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all"> ยกเลิก </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+        // กำหนดค่าเริ่มต้น
+        const defaultConfig = {
+            system_title: 'ระบบคลังคำลหุ',
+            school_name: 'โรงเรียนกระดุมทองวิทยา',
+            teacher_name: 'ครูนนทพัทธ์ หิรัญเรือง',
+            add_button_text: 'เพิ่มคำใหม่',
+            search_placeholder: 'ค้นหาคำ, พยางค์, หรือความหมาย...',
+            primary_color: '#2c5f2d',
+            secondary_color: '#97bc62',
+            accent_color: '#ffd700',
+            background_color: '#f8f9fa',
+            text_color: '#1a1a1a'
+        };
+
+        // ฟังก์ชันอัปเดต UI จาก config
+        async function onConfigChange(config) {
+            const systemTitle = config.system_title || defaultConfig.system_title;
+            const schoolName = config.school_name || defaultConfig.school_name;
+            const teacherName = config.teacher_name || defaultConfig.teacher_name;
+            const addButtonText = config.add_button_text || defaultConfig.add_button_text;
+            const searchPlaceholder = config.search_placeholder || defaultConfig.search_placeholder;
+
+            document.getElementById('system-title').textContent = systemTitle;
+            document.getElementById('school-name').textContent = schoolName;
+            document.getElementById('teacher-name').textContent = teacherName;
+            document.getElementById('add-button-text').textContent = addButtonText;
+            document.getElementById('search-input').placeholder = searchPlaceholder;
+        }
+
+        // ฟังก์ชัน mapToCapabilities
+        function mapToCapabilities(config) {
+            return {
+                recolorables: [
+                    {
+                        get: () => config.primary_color || defaultConfig.primary_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.config.primary_color = value;
+                                window.elementSdk.setConfig({ primary_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.secondary_color || defaultConfig.secondary_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.config.secondary_color = value;
+                                window.elementSdk.setConfig({ secondary_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.accent_color || defaultConfig.accent_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.config.accent_color = value;
+                                window.elementSdk.setConfig({ accent_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.background_color || defaultConfig.background_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.config.background_color = value;
+                                window.elementSdk.setConfig({ background_color: value });
+                            }
+                        }
+                    },
+                    {
+                        get: () => config.text_color || defaultConfig.text_color,
+                        set: (value) => {
+                            if (window.elementSdk) {
+                                window.elementSdk.config.text_color = value;
+                                window.elementSdk.setConfig({ text_color: value });
+                            }
+                        }
+                    }
+                ],
+                borderables: [],
+                fontEditable: undefined,
+                fontSizeable: undefined
+            };
+        }
+
+        // ฟังก์ชัน mapToEditPanelValues
+        function mapToEditPanelValues(config) {
+            return new Map([
+                ['system_title', config.system_title || defaultConfig.system_title],
+                ['school_name', config.school_name || defaultConfig.school_name],
+                ['teacher_name', config.teacher_name || defaultConfig.teacher_name],
+                ['add_button_text', config.add_button_text || defaultConfig.add_button_text],
+                ['search_placeholder', config.search_placeholder || defaultConfig.search_placeholder]
+            ]);
+        }
+
+        // เริ่มต้น Element SDK
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig,
+                onConfigChange,
+                mapToCapabilities,
+                mapToEditPanelValues
+            });
+        }
+
+        // ตัวแปรสำหรับจัดการข้อมูล
+        const API_URL = 'https://script.google.com/macros/s/AKfycbyGrS4qrFudh2lHzEvjD94vOCQ64DhB6WpxrV_Q5S7yFZ7nmpwPt_pZAl0DAB2sCILn/exec';
+        const ADMIN_PASSWORD = '087337';
+        let allWords = [];
+        let filteredWords = [];
+        let currentPage = 1;
+        const itemsPerPage = 20;
+        let searchTimeout;
+        let currentEditRow = null;
+        let pendingAction = null; // 'add', 'edit', 'delete'
+        let pendingData = null;
+
+        // ตัวอักษรไทย ก-ฮ
+        const thaiLetters = ['ก', 'ข', 'ฃ', 'ค', 'ฅ', 'ฆ', 'ง', 'จ', 'ฉ', 'ช', 'ซ', 'ฌ', 'ญ', 'ฎ', 'ฏ', 'ฐ', 'ฑ', 'ฒ', 'ณ', 'ด', 'ต', 'ถ', 'ท', 'ธ', 'น', 'บ', 'ป', 'ผ', 'ฝ', 'พ', 'ฟ', 'ภ', 'ม', 'ย', 'ร', 'ล', 'ว', 'ศ', 'ษ', 'ส', 'ห', 'ฬ', 'อ', 'ฮ'];
+
+        // สร้างปุ่มตัวอักษร
+        function createLetterButtons() {
+            const container = document.getElementById('letter-filter');
+            thaiLetters.forEach(letter => {
+                const btn = document.createElement('button');
+                btn.textContent = letter;
+                btn.className = 'thai-letter-btn px-3 py-2 rounded-lg font-semibold text-sm shadow-md';
+                btn.style.backgroundColor = '#f3f4f6';
+                btn.style.color = '#2c5f2d';
+                btn.onclick = () => filterByLetter(letter, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        // แสดง Loading Skeleton
+        function showLoadingSkeleton() {
+            const container = document.getElementById('loading-state');
+            container.innerHTML = '';
+            for (let i = 0; i < 8; i++) {
+                const skeleton = document.createElement('div');
+                skeleton.className = 'bg-white rounded-lg shadow-md p-6';
+                skeleton.innerHTML = `
+                    <div class="loading-skeleton h-6 rounded mb-3"></div>
+                    <div class="loading-skeleton h-4 rounded mb-2"></div>
+                    <div class="loading-skeleton h-16 rounded mb-3"></div>
+                    <div class="loading-skeleton h-4 rounded w-1/2"></div>
+                `;
+                container.appendChild(skeleton);
+            }
+            container.classList.remove('hidden');
+            document.getElementById('words-grid').classList.add('hidden');
+        }
+
+        // ซ่อน Loading Skeleton
+        function hideLoadingSkeleton() {
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('words-grid').classList.remove('hidden');
+        }
+
+        // แสดง Toast Notification
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast px-6 py-4 rounded-lg shadow-2xl text-white ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`;
+            toast.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} text-2xl"></i>
+                    <span class="font-semibold">${message}</span>
+                </div>
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s ease-out reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ดึงข้อมูลจาก API
+        async function fetchData() {
+            showLoadingSkeleton();
+            try {
+                const response = await fetch(`${API_URL}?action=getData`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    allWords = result.data || [];
+                    filteredWords = [...allWords];
+                    updateCategoryFilter();
+                    updateSyllableFilter();
+                    renderWords();
+                    updateTotalCount();
+                } else {
+                    showToast('เกิดข้อผิดพลาดในการโหลดข้อมูล', 'error');
+                }
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                showToast('ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์', 'error');
+            } finally {
+                hideLoadingSkeleton();
+            }
+        }
+
+        // อัปเดต Dropdown หมวดหมู่
+        function updateCategoryFilter() {
+            const select = document.getElementById('category-filter');
+            const categories = [...new Set(allWords.map(w => w.category))].filter(c => c);
+            select.innerHTML = '<option value="">ทั้งหมด</option>';
+            categories.forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat;
+                option.textContent = cat;
+                select.appendChild(option);
+            });
+        }
+
+        // อัปเดต Dropdown จำนวนพยางค์
+        function updateSyllableFilter() {
+            const select = document.getElementById('syllable-filter');
+            const syllableCounts = [...new Set(allWords.map(w => w.syllable_count))].filter(c => c).sort((a, b) => a - b);
+            select.innerHTML = '<option value="">ทั้งหมด</option>';
+            syllableCounts.forEach(count => {
+                const option = document.createElement('option');
+                option.value = count;
+                option.textContent = `${count} พยางค์`;
+                select.appendChild(option);
+            });
+        }
+
+        // อัปเดตจำนวนคำทั้งหมด
+        function updateTotalCount() {
+            document.getElementById('total-words').textContent = allWords.length;
+        }
+
+        // แสดงคำในหน้าปัจจุบัน
+        function renderWords() {
+            const grid = document.getElementById('words-grid');
+            const emptyState = document.getElementById('empty-state');
+            
+            if (filteredWords.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                document.getElementById('pagination').innerHTML = '';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            const pageWords = filteredWords.slice(startIndex, endIndex);
+
+            grid.innerHTML = '';
+            pageWords.forEach((word, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-lg shadow-md p-6 card-hover fade-in';
+                card.style.animationDelay = `${index * 0.05}s`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <h3 class="text-2xl font-bold" style="color: #2c5f2d;">
+                            <i class="fas fa-book mr-2"></i>${word.word}
+                        </h3>
+                        <div class="flex gap-2">
+                            <button onclick="editWord(${word.rowIndex})" class="text-blue-500 hover:text-blue-700 transition-colors">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteWord(${word.rowIndex})" class="text-red-500 hover:text-red-700 transition-colors">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-gray-600 mb-3">
+                        <i class="fas fa-volume-up mr-2"></i>${word.pronunciation}
+                    </p>
+                    <div class="border-t-2 border-gray-100 pt-3 mb-3">
+                        <p class="text-gray-700 leading-relaxed">
+                            <i class="fas fa-comment-dots mr-2" style="color: #97bc62;"></i>${word.meaning}
+                        </p>
+                    </div>
+                    <div class="flex justify-between items-center text-sm flex-wrap gap-2">
+                        <span class="px-3 py-1 rounded-full font-semibold" style="background-color: #97bc62; color: white;">
+                            <i class="fas fa-tag mr-1"></i>${word.category}
+                        </span>
+                        <span class="px-3 py-1 rounded-full font-bold" style="background-color: #ffd700; color: #2c5f2d;">
+                            <i class="fas fa-font mr-1"></i>${word.letter}
+                        </span>
+                        <span class="px-3 py-1 rounded-full font-semibold" style="background-color: #2c5f2d; color: white;">
+                            <i class="fas fa-sort-numeric-up mr-1"></i>${word.syllable_count || '-'} พยางค์
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            renderPagination();
+        }
+
+        // แสดง Pagination
+        function renderPagination() {
+            const container = document.getElementById('pagination');
+            const totalPages = Math.ceil(filteredWords.length / itemsPerPage);
+            
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            container.innerHTML = '';
+
+            // ปุ่มก่อนหน้า
+            const prevBtn = document.createElement('button');
+            prevBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
+            prevBtn.className = `px-4 py-2 rounded-lg font-semibold ${currentPage === 1 ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-white text-gray-700 hover:bg-gray-100 shadow-md'}`;
+            prevBtn.disabled = currentPage === 1;
+            prevBtn.onclick = () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderWords();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            };
+            container.appendChild(prevBtn);
+
+            // ปุ่มหน้า
+            const maxButtons = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxButtons / 2));
+            let endPage = Math.min(totalPages, startPage + maxButtons - 1);
+            
+            if (endPage - startPage < maxButtons - 1) {
+                startPage = Math.max(1, endPage - maxButtons + 1);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                const pageBtn = document.createElement('button');
+                pageBtn.textContent = i;
+                pageBtn.className = `px-4 py-2 rounded-lg font-semibold ${i === currentPage ? 'text-white shadow-lg' : 'bg-white text-gray-700 hover:bg-gray-100 shadow-md'}`;
+                if (i === currentPage) {
+                    pageBtn.style.background = 'linear-gradient(135deg, #2c5f2d 0%, #97bc62 100%)';
+                }
+                pageBtn.onclick = () => {
+                    currentPage = i;
+                    renderWords();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                };
+                container.appendChild(pageBtn);
+            }
+
+            // ปุ่มถัดไป
+            const nextBtn = document.createElement('button');
+            nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
+            nextBtn.className = `px-4 py-2 rounded-lg font-semibold ${currentPage === totalPages ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-white text-gray-700 hover:bg-gray-100 shadow-md'}`;
+            nextBtn.disabled = currentPage === totalPages;
+            nextBtn.onclick = () => {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderWords();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            };
+            container.appendChild(nextBtn);
+        }
+
+        // ค้นหา
+        function handleSearch() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase().trim();
+            const categoryFilter = document.getElementById('category-filter').value;
+            const syllableFilter = document.getElementById('syllable-filter').value;
+            const activeLetterBtn = document.querySelector('.thai-letter-btn.active');
+            const letterFilter = activeLetterBtn ? activeLetterBtn.textContent : '';
+
+            filteredWords = allWords.filter(word => {
+                const matchSearch = !searchTerm || 
+                    word.word.toLowerCase().includes(searchTerm) ||
+                    word.pronunciation.toLowerCase().includes(searchTerm) ||
+                    word.meaning.toLowerCase().includes(searchTerm);
+                
+                const matchCategory = !categoryFilter || word.category === categoryFilter;
+                const matchSyllable = !syllableFilter || word.syllable_count == syllableFilter;
+                const matchLetter = !letterFilter || word.letter === letterFilter;
+
+                return matchSearch && matchCategory && matchSyllable && matchLetter;
+            });
+
+            currentPage = 1;
+            renderWords();
+
+            const resultsDiv = document.getElementById('search-results');
+            const resultCount = document.getElementById('result-count');
+            if (searchTerm) {
+                resultCount.textContent = filteredWords.length;
+                resultsDiv.classList.remove('hidden');
+            } else {
+                resultsDiv.classList.add('hidden');
+            }
+        }
+
+        // กรองตามตัวอักษร
+        function filterByLetter(letter, btn) {
+            const allBtns = document.querySelectorAll('.thai-letter-btn');
+            allBtns.forEach(b => {
+                b.classList.remove('active');
+                b.style.backgroundColor = '#f3f4f6';
+                b.style.transform = 'scale(1)';
+            });
+
+            if (btn.classList.contains('active')) {
+                btn.classList.remove('active');
+            } else {
+                btn.classList.add('active');
+                btn.style.backgroundColor = '#ffd700';
+                btn.style.color = '#2c5f2d';
+            }
+
+            handleSearch();
+        }
+
+        // ล้างตัวกรอง
+        function clearFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('category-filter').value = '';
+            document.getElementById('syllable-filter').value = '';
+            document.querySelectorAll('.thai-letter-btn').forEach(btn => {
+                btn.classList.remove('active');
+                btn.style.backgroundColor = '#f3f4f6';
+                btn.style.color = '#2c5f2d';
+            });
+            document.getElementById('search-results').classList.add('hidden');
+            filteredWords = [...allWords];
+            currentPage = 1;
+            renderWords();
+        }
+
+        // เปิด Modal รหัสผ่าน
+        function openPasswordModal(action, data = null) {
+            pendingAction = action;
+            pendingData = data;
+            document.getElementById('password-input').value = '';
+            document.getElementById('password-error').classList.add('hidden');
+            document.getElementById('password-modal').classList.remove('hidden');
+            document.getElementById('password-modal').classList.add('flex');
+            setTimeout(() => document.getElementById('password-input').focus(), 100);
+        }
+
+        // ปิด Modal รหัสผ่าน
+        function closePasswordModal() {
+            document.getElementById('password-modal').classList.add('hidden');
+            document.getElementById('password-modal').classList.remove('flex');
+            document.getElementById('password-input').value = '';
+            document.getElementById('password-error').classList.add('hidden');
+            pendingAction = null;
+            pendingData = null;
+        }
+
+        // ตรวจสอบรหัสผ่าน
+        function verifyPassword() {
+            const inputPassword = document.getElementById('password-input').value;
+            const errorMsg = document.getElementById('password-error');
+
+            if (inputPassword === ADMIN_PASSWORD) {
+                // บันทึก action และ data ก่อนปิด modal
+                const action = pendingAction;
+                const data = pendingData;
+                
+                closePasswordModal();
+                
+                // รอให้ modal ปิดเสร็จก่อนเปิด modal ใหม่
+                setTimeout(() => {
+                    if (action === 'add') {
+                        openAddModalAfterAuth();
+                    } else if (action === 'edit') {
+                        openEditModalAfterAuth(data);
+                    } else if (action === 'delete') {
+                        openDeleteModalAfterAuth(data);
+                    }
+                }, 100);
+            } else {
+                errorMsg.classList.remove('hidden');
+                document.getElementById('password-input').value = '';
+                document.getElementById('password-input').focus();
+            }
+        }
+
+        // เปิด Modal เพิ่มคำ (หลังตรวจสอบรหัสผ่าน)
+        function openAddModalAfterAuth() {
+            currentEditRow = null;
+            document.getElementById('modal-title').textContent = 'เพิ่มคำใหม่';
+            document.getElementById('word-form').reset();
+            document.getElementById('word-modal').classList.remove('hidden');
+            document.getElementById('word-modal').classList.add('flex');
+        }
+
+        // เปิด Modal เพิ่มคำ (ต้องใส่รหัสผ่านก่อน)
+        function openAddModal() {
+            openPasswordModal('add');
+        }
+
+        // เปิด Modal แก้ไข (หลังตรวจสอบรหัสผ่าน)
+        function openEditModalAfterAuth(rowIndex) {
+            const word = allWords.find(w => w.rowIndex === rowIndex);
+            if (!word) return;
+
+            currentEditRow = rowIndex;
+            document.getElementById('modal-title').textContent = 'แก้ไขคำ';
+            document.getElementById('word-input').value = word.word;
+            document.getElementById('pronunciation-input').value = word.pronunciation;
+            document.getElementById('meaning-input').value = word.meaning;
+            document.getElementById('category-input').value = word.category;
+            document.getElementById('letter-input').value = word.letter;
+            document.getElementById('syllable-count-input').value = word.syllable_count || '';
+            
+            document.getElementById('word-modal').classList.remove('hidden');
+            document.getElementById('word-modal').classList.add('flex');
+        }
+
+        // เปิด Modal แก้ไข (ต้องใส่รหัสผ่านก่อน)
+        function editWord(rowIndex) {
+            openPasswordModal('edit', rowIndex);
+        }
+
+        // ปิด Modal
+        function closeModal() {
+            document.getElementById('word-modal').classList.add('hidden');
+            document.getElementById('word-modal').classList.remove('flex');
+            document.getElementById('word-form').reset();
+            currentEditRow = null;
+        }
+
+        // บันทึกข้อมูล
+        async function saveWord(event) {
+            event.preventDefault();
+
+            const submitBtn = document.getElementById('submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>กำลังบันทึก...';
+
+            const wordData = {
+                word: document.getElementById('word-input').value.trim(),
+                pronunciation: document.getElementById('pronunciation-input').value.trim(),
+                meaning: document.getElementById('meaning-input').value.trim(),
+                category: document.getElementById('category-input').value.trim(),
+                letter: document.getElementById('letter-input').value.trim(),
+                syllable_count: parseInt(document.getElementById('syllable-count-input').value)
+            };
+
+            // Validation
+            if (!wordData.word || !wordData.pronunciation || !wordData.meaning || !wordData.category || !wordData.letter || !wordData.syllable_count) {
+                showToast('กรุณากรอกข้อมูลให้ครบถ้วน', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-save mr-2"></i>บันทึก';
+                return;
+            }
+
+            if (!/^[ก-ฮ]$/.test(wordData.letter)) {
+                showToast('หมวดหมู่ตัวอักษรต้องเป็นตัวอักษรไทย 1 ตัวเท่านั้น', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-save mr-2"></i>บันทึก';
+                return;
+            }
+
+            try {
+                const action = currentEditRow ? 'update' : 'insert';
+                const payload = {
+                    action: action,
+                    data: wordData
+                };
+
+                if (currentEditRow) {
+                    payload.rowIndex = currentEditRow;
+                }
+
+                // ใช้ GET method สำหรับ Google Apps Script
+                const params = new URLSearchParams();
+                params.append('action', action);
+                params.append('word', wordData.word);
+                params.append('pronunciation', wordData.pronunciation);
+                params.append('meaning', wordData.meaning);
+                params.append('category', wordData.category);
+                params.append('letter', wordData.letter);
+                params.append('syllable_count', wordData.syllable_count);
+                
+                if (currentEditRow) {
+                    params.append('rowIndex', currentEditRow);
+                }
+
+                const response = await fetch(`${API_URL}?${params.toString()}`, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast(currentEditRow ? 'แก้ไขคำสำเร็จ' : 'เพิ่มคำสำเร็จ', 'success');
+                    closeModal();
+                    await fetchData();
+                } else {
+                    showToast(result.message || 'เกิดข้อผิดพลาด', 'error');
+                }
+            } catch (error) {
+                console.error('Error saving word:', error);
+                showToast('ไม่สามารถบันทึกข้อมูลได้: ' + error.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-save mr-2"></i>บันทึก';
+            }
+        }
+
+        // ลบคำ
+        let deleteRowIndex = null;
+
+        // เปิด Modal ยืนยันการลบ (หลังตรวจสอบรหัสผ่าน)
+        function openDeleteModalAfterAuth(rowIndex) {
+            deleteRowIndex = rowIndex;
+            document.getElementById('delete-modal').classList.remove('hidden');
+            document.getElementById('delete-modal').classList.add('flex');
+        }
+
+        // ลบคำ (ต้องใส่รหัสผ่านก่อน)
+        function deleteWord(rowIndex) {
+            openPasswordModal('delete', rowIndex);
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('delete-modal').classList.add('hidden');
+            document.getElementById('delete-modal').classList.remove('flex');
+            deleteRowIndex = null;
+        }
+
+        async function confirmDelete() {
+            if (!deleteRowIndex) return;
+
+            const confirmBtn = document.getElementById('confirm-delete-btn');
+            confirmBtn.disabled = true;
+            confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>กำลังลบ...';
+
+            try {
+                const params = new URLSearchParams();
+                params.append('action', 'delete');
+                params.append('rowIndex', deleteRowIndex);
+
+                const response = await fetch(`${API_URL}?${params.toString()}`, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast('ลบคำสำเร็จ', 'success');
+                    closeDeleteModal();
+                    await fetchData();
+                } else {
+                    showToast(result.message || 'เกิดข้อผิดพลาดในการลบ', 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting word:', error);
+                showToast('ไม่สามารถลบข้อมูลได้: ' + error.message, 'error');
+            } finally {
+                confirmBtn.disabled = false;
+                confirmBtn.innerHTML = '<i class="fas fa-trash mr-2"></i>ลบ';
+            }
+        }
+
+        // Event Listeners
+        document.getElementById('add-word-btn').addEventListener('click', openAddModal);
+        document.getElementById('cancel-btn').addEventListener('click', closeModal);
+        document.getElementById('word-form').addEventListener('submit', saveWord);
+        document.getElementById('cancel-delete-btn').addEventListener('click', closeDeleteModal);
+        document.getElementById('confirm-delete-btn').addEventListener('click', confirmDelete);
+        
+        // Password Modal Events
+        document.getElementById('confirm-password-btn').addEventListener('click', verifyPassword);
+        document.getElementById('cancel-password-btn').addEventListener('click', closePasswordModal);
+        document.getElementById('password-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                verifyPassword();
+            }
+        });
+
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(handleSearch, 300);
+        });
+
+        document.getElementById('category-filter').addEventListener('change', handleSearch);
+        document.getElementById('syllable-filter').addEventListener('change', handleSearch);
+        document.getElementById('clear-filters').addEventListener('click', clearFilters);
+
+        // ปิด Modal เมื่อคลิกนอก Modal
+        document.getElementById('word-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'word-modal') {
+                closeModal();
+            }
+        });
+
+        document.getElementById('delete-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'delete-modal') {
+                closeDeleteModal();
+            }
+        });
+
+        document.getElementById('password-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'password-modal') {
+                closePasswordModal();
+            }
+        });
+
+        // เริ่มต้นระบบ
+        createLetterButtons();
+        fetchData();
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99caf76cd67d4b71',t:'MTc2MjgzNDUwNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
